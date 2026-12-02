@@ -10,7 +10,8 @@ test('provider filters are combined and normalize text input',()=>{
 });
 test('the guide and studio filter surface compatible example settings',()=>{
  assert.deepEqual(filterLocations('parking').map(([id])=>id),['garden']);
- assert.deepEqual(filterLocations('step-free').map(([id])=>id),['courtyard','garden']);
+ assert.deepEqual(filterLocations('step-free').map(([id])=>id),['courtyard','garden','birch']);
+ assert.deepEqual(filterLocations('companion').map(([id])=>id),['birch']);
  assert.deepEqual(bookingLocations('dev').map(([id])=>id),['courtyard','garden']);
  for(const selection of Object.values(guide)){
    assert.ok(clinicians.some(c=>c.services.includes(selection.service)&&bookingLocations(c.id).some(([id])=>id===selection.location)));
@@ -39,10 +40,19 @@ test('calendar files have CRLF, exact UTC start/end, and no service or clinician
 test('schedule identifies filtered venue, matching clinician and UTC time',()=>{
  const now=new Date('2026-12-31T00:00:00Z');
  const video=scheduleDays(1,'video',now);
- assert.equal(video.length,4);
+ assert.equal(video.length,5);
  assert.ok(video.flatMap(day=>day.entries).every(entry=>entry.venue==='video'&&entry.provider!=='dev'));
  assert.equal(video[0].date.toISOString(),'2027-01-11T09:30:00.000Z');
  assert.equal(slotTime(video[0].date),'9:30 AM');
  assert.deepEqual(scheduleDays(3,'video',now),[]);
  assert.equal(scheduleDays(0,'not-a-location',now).flatMap(day=>day.entries).length,0);
+});
+
+test('expanded fictional Friday schedule and short orientation duration remain coherent',()=>{
+ const now=new Date('2026-12-31T00:00:00Z');
+ const week=scheduleDays(0,'video',now);
+ const friday=week.at(-1);
+ assert.equal(friday.slot,'fri');
+ assert.deepEqual(friday.entries.map(entry=>entry.provider),['nila']);
+ assert.match(calendarFile(friday.date,now,15),/DTSTART:20270108T101500Z\r\nDTEND:20270108T103000Z/);
 });

@@ -34,3 +34,11 @@ The identical Chromium suite also passed on the public Vercel release, including
 - **Phone usability:** The 320px/390px views have a persistent three-action strip with at least 44px targets, a compact visible navigation grid, single-column schedule at 320px, tighter hero spacing, and modal-safe viewport height. The bottom controls disappear while a dialog is active instead of intercepting touch. Keyboard focus moves to the visit-pass heading and to the appropriate action after clearing.
 
 The browser suite checks both feature workflows, prior loops, real downloads, no JS fallback, no outgoing writes, and 320px/390px touch through the bottom strip, date selection, review, confirmation, and visit pass. The mobile layout captures are from real browser output.
+
+## Expanded fictional content
+
+- The care team now has six example profiles, including a Marathi-speaking clinician, a Gujarati-speaking visit host, and a Portuguese-speaking remote orientation host.
+- The five simulated services include visit navigation and video orientation; their calendar examples use a distinct 15-minute duration. The sample schedule now includes Fridays.
+- Birch Terrace illustrates level entry and companion seating. The four venue cards disclose their sample access features and hours without representing real facilities.
+- Nine FAQ entries cover devices, language filters, companions, timezone, cost, privacy, booking, and accessible planning.
+- Nine unit tests and Chromium probes cover new content routing, Friday sample times, 15-minute generic calendar output, search synonyms, 320px/390px phone layouts, prior workflows, and zero patient-data or network writes.

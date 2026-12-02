@@ -126,9 +126,9 @@ function renderLocations(){
   one('#location-cards').replaceChildren(...matches.map(([id,item])=>{
     const card=element('article','','location-card');
     const person=clinicians.find(entry=>roster[entry.id].locations.includes(id));
-    const featureNames={'step-free':'Step-free','quiet':'Quiet waiting','parking':'Parking example','remote':'Remote'};
+    const featureNames={'step-free':'Step-free','quiet':'Quiet waiting','parking':'Parking example','companion':'Companion seating','remote':'Remote'};
     const index=element('p',id==='video'?'REMOTE FORMAT':'FICTIONAL CLINIC','location-kind');
-    card.append(index,element('h3',item.name),element('p',item.detail),makeTags(item.features.map(key=>featureNames[key])),element('p',item.hours,'fine'),configureBooking(control('See sample appointments'),person.services[0],person.id,id));
+    card.append(index,element('h3',item.name),element('p',item.detail),makeTags(item.features.map(key=>featureNames[key])),element('p',item.access,'location-access'),element('p',item.hours,'fine'),configureBooking(control('See sample appointments'),person.services[0],person.id,id));
     return card;
   }));
 }
@@ -334,7 +334,7 @@ one('#confirm-preview').addEventListener('click',()=>{
   showPane('result');one('#booking-result h3').focus();
 });
 one('#calendar-download').addEventListener('click',()=>{
-  if(currentPreview)download(calendarFile(currentPreview.date),'text/calendar;charset=utf-8','meridian-sample-visit.ics');
+  if(currentPreview)download(calendarFile(currentPreview.date,new Date(),serviceDetails[currentPreview.serviceId].minutes),'text/calendar;charset=utf-8','meridian-sample-visit.ics');
 });
 one('#edit-preview').addEventListener('click',()=>{showPane('form');service.focus()});
 one('#reset-book').addEventListener('click',()=>{

@@ -132,3 +132,13 @@ button:disabled{opacity:.55;cursor:not-allowed}
   .board-view{width:100%}
 }
 @media(forced-colors:active){.board-slot,.board-week button,.mobile-dock button,.visit-pass,.site-header nav a{border:1px solid CanvasText}}
+
+/* Expanded fictional content */
+.service-path{background:#e9efdf!important;border-style:dashed!important}
+.location-card .location-access{font-weight:700;font-size:.85rem;color:#3a5340}
+#locations .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.board-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1040px){#locations .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.board-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:755px){.board-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#locations .cards{grid-template-columns:1fr}}
+@media(max-width:370px){.board-grid{grid-template-columns:1fr}}

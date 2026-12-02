@@ -45,7 +45,7 @@ async function visitDesk(page) {
   await page.getByLabel('Language',{exact:true}).selectOption('Hindi');
   assert.equal(await page.getByText('No sample clinicians match those filters.',{exact:false}).isVisible(),true);
   await btn('Clear clinician filters').click();
-  assert.equal(await fixture('#team-cards article').count(),3);
+  assert.equal(await fixture('#team-cards article').count(),6);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'clinician-query');
   loops.push('combined search, empty result and reset focus');
 
@@ -146,7 +146,7 @@ async function visitDesk(page) {
   await faq.fill('NothingMatches');
   assert.match(await fixture('#faq-status').textContent(),/No matching questions/);
   await faq.fill('');
-  assert.equal(await fixture('#faq details:visible').count(),4);
+  assert.equal(await fixture('#faq details:visible').count(),9);
   loops.push('FAQ synonym, no-match, and clear');
   assert.equal(loops.length,10);
   for (const [index,loop] of loops.entries()) console.log('PASS '+(index+1)+': '+loop);
@@ -226,7 +226,7 @@ async function main() {
     assert.equal(home.status(), 200);
     await desktop.locator('#team-cards article').first().waitFor();
     await desktop.locator('.hero-illustration img').evaluate(img=>img.decode());
-    assert.equal(await desktop.locator('#team-cards article').count(), 3);
+    assert.equal(await desktop.locator('#team-cards article').count(), 6);
     assert.equal(await desktop.locator('.hero-illustration img').evaluate((img) => img.complete && img.naturalWidth > 0), true);
     if (process.env.DEMO_SCREENSHOT) {
       const screenshot = { path: process.env.DEMO_SCREENSHOT };
@@ -263,6 +263,30 @@ async function main() {
     assert.equal(await desktop.evaluate(() => localStorage.length + sessionStorage.length), 0);
     await visitDesk(desktop);
     await testThirdPass(desktop);
+    const expanded=desktop.getByRole('heading',{name:'Mira Kulkarni, PT',exact:true});
+    await desktop.getByLabel('Language',{exact:true}).selectOption('Marathi');
+    assert.equal(await expanded.isVisible(),true);
+    assert.equal(await desktop.locator('#team-cards article').count(),1);
+    await desktop.getByRole('button',{name:'Clear clinician filters',exact:true}).click();
+    if(process.env.DEMO_DIRECTORY_SCREENSHOT){
+      const screenshot={path:process.env.DEMO_DIRECTORY_SCREENSHOT};
+      if(screenshot.path.endsWith('.jpg')) screenshot.quality=87;
+      await desktop.locator('#team').screenshot(screenshot);
+    }
+    await desktop.getByLabel('Location access',{exact:true}).selectOption('companion');
+    assert.equal(await desktop.getByRole('heading',{name:'Birch Terrace',exact:true}).isVisible(),true);
+    assert.equal(await desktop.locator('#location-cards article').count(),1);
+    await desktop.getByRole('button',{name:'Preview video orientation',exact:true}).click();
+    assert.equal(await desktop.locator('#provider').inputValue(),'nila');
+    assert.equal(await desktop.locator('#booking-location').inputValue(),'video');
+    await desktop.keyboard.press('Escape');
+    const faq=desktop.getByLabel('Search visit questions',{exact:true});
+    await faq.fill('Daylight saving');
+    assert.equal(await desktop.getByText('What timezone are the sample times in?',{exact:true}).isVisible(),true);
+    await faq.fill('');
+    assert.equal(await desktop.locator('#schedule .board-day').count(),5);
+    assert.match(await desktop.locator('#schedule .board-day').last().textContent(),/Fri/);
+    console.log('PASS expanded fictional content: Marathi profile, companion location, video orientation, timezone help, and Friday schedule');
     if(process.env.DEMO_PLANNER_SCREENSHOT){
       const screenshot={path:process.env.DEMO_PLANNER_SCREENSHOT};
       if(screenshot.path.endsWith('.jpg')) screenshot.quality=87;
@@ -290,6 +314,9 @@ async function main() {
       assert.equal(await mobileDock.isVisible(),true);
       assert.match(await phone.locator('#visit-pass-summary').textContent(),/UTC/);
       await phone.getByLabel('Choose a walkthrough').selectOption('virtual');
+      await phone.getByLabel('Language',{exact:true}).selectOption('Portuguese');
+      assert.equal(await phone.locator('#team-cards article').count(),1);
+      assert.equal(await phone.getByRole('heading',{name:'Nila Martins',exact:true}).isVisible(),true);
       assert.equal(await phone.getByRole('heading',{name:'Video walkthrough'}).isVisible(),true);
       assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth),width);
       if(width===390&&process.env.DEMO_PHONE_SCREENSHOT){await phone.evaluate(()=>window.scrollTo(0,0));const screenshot={path:process.env.DEMO_PHONE_SCREENSHOT};if(screenshot.path.endsWith('.jpg'))screenshot.quality=87;await phone.screenshot(screenshot)}
