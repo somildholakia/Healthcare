@@ -171,8 +171,10 @@ async function main() {
     const requests = [];
     desktop.on('pageerror', (err) => errors.push(err.message));
     desktop.on('request', (request) => requests.push(request.url()));
-    const home = await desktop.goto(base, { waitUntil: 'networkidle' });
+    const home = await desktop.goto(base, { waitUntil:'domcontentloaded',timeout:40_000 });
     assert.equal(home.status(), 200);
+    await desktop.locator('#team-cards article').first().waitFor();
+    await desktop.locator('.hero-illustration img').evaluate(img=>img.decode());
     assert.equal(await desktop.locator('#team-cards article').count(), 3);
     assert.equal(await desktop.locator('.hero-illustration img').evaluate((img) => img.complete && img.naturalWidth > 0), true);
     if (process.env.DEMO_SCREENSHOT) {
@@ -221,7 +223,7 @@ async function main() {
     for (const width of [320, 390]) {
       const phone = await browser.newPage({ ...networkOptions, viewport: { width, height: 780 }, isMobile: true, hasTouch: true });
       phone.setDefaultTimeout(7000);
-      await phone.goto(base);
+      await phone.goto(base,{waitUntil:'domcontentloaded',timeout:40_000});
       assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), width);
       await phone.getByRole('button', { name: 'Try appointment booking' }).click();
       await phone.getByRole('button', { name: 'Preview request' }).click();
@@ -234,7 +236,7 @@ async function main() {
       await phone.close();
     }
     const noScript = await browser.newPage({ ...networkOptions, javaScriptEnabled: false });
-    await noScript.goto(base);
+    await noScript.goto(base,{waitUntil:'domcontentloaded',timeout:40_000});
     assert.equal(await noScript.getByRole('button', { name: 'Try appointment booking' }).isDisabled(), true);
     assert.equal(await noScript.getByRole('heading', { name: 'Care services.' }).isVisible(), true);
     console.log('Verified: screenshot, filtering, keyboard focus, three-step booking, no storage/network writes, 320/390px layouts, and no-script fallback.');

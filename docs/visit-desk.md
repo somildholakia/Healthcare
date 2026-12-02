@@ -24,3 +24,5 @@ Each numbered feature was reviewed, refined, then rechecked against the built ap
 - `npm test`: seven domain tests covering the baseline and visit desk.
 - `npm run test:browser`: all ten loops above plus the original booking flow; 320px and 390px layouts; keyboard dismissal and focus; no-script fallback; no network or page storage writes during the demo.
 - Set `DEMO_URL` to smoke-test a deployed version and `DEMO_SCREENSHOT` / `DEMO_PLANNER_SCREENSHOT` to capture actual browser output.
+
+The identical Chromium suite also passed on the public Vercel release, including both downloaded artifacts, 320px and 390px layouts, and no-script fallback. The production alias returned HTTP 200. The public runner waits for the required interface instead of arbitrary network quiescence.
