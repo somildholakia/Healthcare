@@ -129,6 +129,10 @@ function renderLocations(){
     const featureNames={'step-free':'Step-free','quiet':'Quiet waiting','parking':'Parking example','companion':'Companion seating','remote':'Remote'};
     const index=element('p',id==='video'?'REMOTE FORMAT':'FICTIONAL CLINIC','location-kind');
     card.append(index,element('h3',item.name),element('p',item.detail),makeTags(item.features.map(key=>featureNames[key])),element('p',item.access,'location-access'),element('p',item.hours,'fine'),configureBooking(control('See sample appointments'),person.services[0],person.id,id));
+    if(id==='courtyard'){
+      const map=element('a','Explore the sample floor model','text-link floor-link');
+      map.href='#wayfinding';card.append(map);
+    }
     return card;
   }));
 }

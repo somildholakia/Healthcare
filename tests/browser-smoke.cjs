@@ -11,6 +11,9 @@ const served = new Map([
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
   ['/clinic.mjs', ['clinic.mjs', 'text/javascript; charset=utf-8']],
   ['/planner.mjs', ['planner.mjs', 'text/javascript; charset=utf-8']],
+  ['/wayfinding.mjs', ['wayfinding.mjs', 'text/javascript; charset=utf-8']],
+  ['/wayfinding-data.mjs', ['wayfinding-data.mjs', 'text/javascript; charset=utf-8']],
+  ['/wayfinding-3d.mjs', ['wayfinding-3d.mjs', 'text/javascript; charset=utf-8']],
   ['/assets/logo.svg', ['assets/logo.svg', 'image/svg+xml']],
   ['/assets/studio.svg', ['assets/studio.svg', 'image/svg+xml']],
 ]);
@@ -203,6 +206,63 @@ async function testThirdPass(page) {
   console.log('PASS visit pass: confirm, abandon edit, change, cancel confirmation, keyboard focus');
 }
 
+async function verifyWayfinding(page) {
+  const stage=page.locator('#wayfinding-stage');
+  const section=page.locator('#wayfinding');
+  await page.getByRole('link',{name:'Explore the sample floor model',exact:true}).click();
+  assert.match(page.url(),/#wayfinding$/);
+  await section.getByRole('heading',{name:'A look inside.',exact:true}).waitFor();
+  assert.match(await section.textContent(),/does not depict a real building or certify accessibility/);
+  const canvas=page.locator('#wayfinding-canvas');
+  if(process.env.DEMO_WEBGL_TEST){
+    await page.waitForFunction(()=>document.querySelector('#wayfinding-stage').dataset.mode==='3d'&&Number(document.querySelector('#wayfinding-canvas').dataset.draws)>0);
+    assert.equal(await canvas.isVisible(),true);
+    const capture=await canvas.screenshot({type:'png'});
+    const yaw=Number(await canvas.getAttribute('data-yaw'));
+    await page.getByRole('button',{name:'Rotate right',exact:true}).click();
+    await page.waitForFunction(previous=>Number(document.querySelector('#wayfinding-canvas').dataset.yaw)!==previous,yaw);
+    assert.notDeepEqual(await canvas.screenshot({type:'png'}),capture);
+    const tilt=Number(await canvas.getAttribute('data-tilt'));
+    await canvas.focus();await page.keyboard.press('ArrowUp');
+    await page.waitForFunction(previous=>Number(document.querySelector('#wayfinding-canvas').dataset.tilt)>previous,tilt);
+    await page.getByRole('button',{name:'Reset view',exact:true}).click();
+    await page.waitForFunction(()=>Number(document.querySelector('#wayfinding-canvas').dataset.yaw)===-.45);
+    const stable=await canvas.getAttribute('data-draws');
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await canvas.getAttribute('data-draws'),stable);
+  }
+  const waiting=page.getByRole('button',{name:'Quiet waiting',exact:true});
+  await waiting.click();
+  assert.equal(await waiting.getAttribute('aria-pressed'),'true');
+  assert.match(await page.locator('#map-route-title').textContent(),/Entry to quiet waiting/);
+  assert.match(await page.locator('#map-route-steps').textContent(),/Turn right/);
+  if(process.env.DEMO_WEBGL_TEST){
+    assert.equal(await page.locator('[data-model-label=quiet]').getAttribute('data-chosen'),'true');
+    await page.getByRole('button',{name:'Show overhead diagram',exact:true}).click();
+    assert.equal(await stage.getAttribute('data-mode'),'diagram');
+    assert.equal(await page.locator('#wayfinding-diagram').isVisible(),true);
+    assert.match(await page.locator('#wayfinding-route-line').getAttribute('points'),/508,306$/);
+    await page.getByRole('button',{name:'Lift',exact:true}).click();
+    assert.match(await page.locator('#map-route-title').textContent(),/Entry to the lift/);
+    await page.getByRole('button',{name:'Show 3D model',exact:true}).click();
+    assert.equal(await page.locator('#map-route-title').textContent(),'Entry to the lift');
+    assert.equal(await canvas.isVisible(),true);
+    await page.getByRole('button',{name:'Companion seating',exact:true}).click();
+    if(process.env.DEMO_MAP_SCREENSHOT)await page.locator('#wayfinding').screenshot({path:process.env.DEMO_MAP_SCREENSHOT,type:'jpeg',quality:88});
+    const canSimulateLoss=await canvas.evaluate(surface=>{
+      const ext=surface.getContext('webgl')?.getExtension('WEBGL_lose_context');
+      if(!ext)return false;
+      ext.loseContext();return true;
+    });
+    if(canSimulateLoss){
+      await page.waitForFunction(()=>document.querySelector('#wayfinding-stage').dataset.mode==='diagram');
+      assert.equal(await page.locator('#wayfinding-diagram').isVisible(),true);
+      assert.equal(await page.locator('#map-route-title').textContent(),'Entry to companion seating');
+    }
+  }
+  console.log('PASS wayfinding: genuine model pixels, camera buttons and keyboard, lazy event-only frames, legible selected route and overhead continuity');
+}
+
 async function main() {
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -211,6 +271,7 @@ async function main() {
   const base = process.env.DEMO_URL || `http://127.0.0.1:${server.address().port}`;
   const launch = { headless: true };
   if (process.env.DEMO_CHROMIUM) launch.executablePath = process.env.DEMO_CHROMIUM;
+  if(process.env.DEMO_WEBGL_TEST)launch.args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
   if (process.env.DEMO_PROXY) launch.proxy={server:process.env.DEMO_PROXY};
   const networkOptions={ignoreHTTPSErrors:process.env.DEMO_PROXY_TLS==='workspace-only'&&!!process.env.DEMO_PROXY};
   let browser;
@@ -221,7 +282,7 @@ async function main() {
     const errors = [];
     const requests = [];
     desktop.on('pageerror', (err) => errors.push(err.message));
-    desktop.on('request', (request) => requests.push(request.url()));
+    desktop.on('request',request=>requests.push({url:request.url(),method:request.method()}));
     const home = await desktop.goto(base, { waitUntil:'domcontentloaded',timeout:40_000 });
     assert.equal(home.status(), 200);
     await desktop.locator('#team-cards article').first().waitFor();
@@ -234,7 +295,8 @@ async function main() {
       await desktop.screenshot(screenshot);
     }
 
-    const initialRequests = requests.length;
+    const initialRequests=requests.length;
+    if(process.env.DEMO_WEBGL_TEST)assert.equal(requests.some(item=>item.url.includes('/wayfinding-3d.mjs')),false);
     await desktop.getByRole('button', { name: 'Preventive care', exact: true }).click();
     assert.equal(await desktop.locator('#team-cards article').count(), 2);
     assert.equal(await desktop.locator('#filter-status').textContent(), '2 sample team members shown');
@@ -287,13 +349,17 @@ async function main() {
     assert.equal(await desktop.locator('#schedule .board-day').count(),5);
     assert.match(await desktop.locator('#schedule .board-day').last().textContent(),/Fri/);
     console.log('PASS expanded fictional content: Marathi profile, companion location, video orientation, timezone help, and Friday schedule');
+    await desktop.getByLabel('Location access',{exact:true}).selectOption('');
+    await verifyWayfinding(desktop);
     if(process.env.DEMO_PLANNER_SCREENSHOT){
       const screenshot={path:process.env.DEMO_PLANNER_SCREENSHOT};
       if(screenshot.path.endsWith('.jpg')) screenshot.quality=87;
       await desktop.locator('#visit').screenshot(screenshot);
     }
     assert.equal(await desktop.evaluate(()=>localStorage.length+sessionStorage.length),0);
-    assert.equal(requests.length, initialRequests);
+    const extraRequests=requests.slice(initialRequests);
+    assert.ok(extraRequests.every(r=>r.method==='GET'&&r.url.endsWith('/wayfinding-3d.mjs')));
+    assert.ok(extraRequests.length<=1);
     assert.deepEqual(errors, []);
 
     for (const width of [320, 390]) {
@@ -318,6 +384,25 @@ async function main() {
       assert.equal(await phone.locator('#team-cards article').count(),1);
       assert.equal(await phone.getByRole('heading',{name:'Nila Martins',exact:true}).isVisible(),true);
       assert.equal(await phone.getByRole('heading',{name:'Video walkthrough'}).isVisible(),true);
+      await phone.locator('#wayfinding').scrollIntoViewIfNeeded();
+      await phone.getByRole('button',{name:'Companion seating',exact:true}).tap();
+      assert.match(await phone.locator('#map-route-title').textContent(),/companion seating/);
+      assert.equal(await phone.getByRole('button',{name:'Companion seating',exact:true}).evaluate(el=>el.getBoundingClientRect().height>=44),true);
+      if(process.env.DEMO_WEBGL_TEST&&width===390){
+        const canvas=phone.locator('#wayfinding-canvas');
+        await canvas.waitFor();
+        await canvas.scrollIntoViewIfNeeded();
+        const rect=await canvas.boundingBox();
+        const session=await phone.context().newCDPSession(phone);
+        const before=await canvas.getAttribute('data-yaw');
+        const x=Math.round(rect.x+rect.width*.34), y=Math.round(rect.y+rect.height*.46);
+        await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+        for(const dx of [14,29,46])await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx,y}]});
+        await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await phone.waitForFunction(previous=>document.querySelector('#wayfinding-canvas').dataset.yaw!==previous,before);
+        await session.detach();
+      }
+
       assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth),width);
       if(width===390&&process.env.DEMO_PHONE_SCREENSHOT){await phone.evaluate(()=>window.scrollTo(0,0));const screenshot={path:process.env.DEMO_PHONE_SCREENSHOT};if(screenshot.path.endsWith('.jpg'))screenshot.quality=87;await phone.screenshot(screenshot)}
       await phone.close();
@@ -325,7 +410,23 @@ async function main() {
     const noScript = await browser.newPage({ ...networkOptions, javaScriptEnabled: false });
     await noScript.goto(base,{waitUntil:'domcontentloaded',timeout:40_000});
     assert.equal(await noScript.getByRole('button', { name: 'Try appointment booking' }).isDisabled(), true);
-    assert.equal(await noScript.getByRole('heading', { name: 'Care services.' }).isVisible(), true);
+    assert.equal(await noScript.getByRole('heading',{name:'Care services.'}).isVisible(),true);
+    assert.equal(await noScript.locator('#wayfinding-diagram').isVisible(),true);
+    assert.equal(await noScript.getByText('Entry to reception',{exact:true}).isVisible(),true);
+    const fallback=await browser.newPage({...networkOptions,viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+    await fallback.addInitScript(()=>{
+      const original=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'?null:original.call(this,type,...args)};
+    });
+    await fallback.goto(base,{waitUntil:'domcontentloaded',timeout:40_000});
+    await fallback.locator('#wayfinding').scrollIntoViewIfNeeded();
+    await fallback.waitForFunction(()=>document.querySelector('#wayfinding-stage').dataset.mode==='diagram');
+    await fallback.getByRole('button',{name:'Lift',exact:true}).tap();
+    assert.equal(await fallback.locator('#wayfinding-stage').evaluate(el=>getComputedStyle(el).animationName),'none');
+    assert.equal(await fallback.locator('#wayfinding-diagram').isVisible(),true);
+    assert.equal(await fallback.locator('#wayfinding-canvas').isVisible(),false);
+    assert.equal(await fallback.locator('#map-route-title').textContent(),'Entry to the lift');
+    await fallback.close();
     console.log('Verified: screenshot, filtering, keyboard focus, three-step booking, no storage/network writes, 320/390px layouts, and no-script fallback.');
   } finally {
     if (browser) await browser.close();

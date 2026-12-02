@@ -42,3 +42,24 @@ The browser suite checks both feature workflows, prior loops, real downloads, no
 - Birch Terrace illustrates level entry and companion seating. The four venue cards disclose their sample access features and hours without representing real facilities.
 - Nine FAQ entries cover devices, language filters, companions, timezone, cost, privacy, booking, and accessible planning.
 - Nine unit tests and Chromium probes cover new content routing, Friday sample times, 15-minute generic calendar output, search synonyms, 320px/390px phone layouts, prior workflows, and zero patient-data or network writes.
+
+## Wayfinding and twelve post-content refinements
+
+Try the [fictional floor model](https://dyvona-meridian-health.vercel.app/#wayfinding). This is a schematic of an invented studio, without actual facility dimensions or accessibility certification. It has no sensors, location use, clinical advice, or outgoing data.
+
+| Pass | Review and change | Verified evidence |
+|---|---|---|
+| 1. Route integrity | Added four authored paths that share the same entrance, follow rectilinear branches, and end at four separate stops. | Unit fixture tests check endpoints and world bounds; each route has written steps. |
+| 2. Real projection | Built depth-tested WebGL cuboids and a perspective floor, rather than moving a flat sketch. Framed the model more tightly on desktop with a conservative phone lens. | Chromium captures genuinely different canvas pixels after rotation, and visual review confirmed the scaled model fits its stage. |
+| 3. Entry point | Added a clear route link on the fictional Courtyard card. | Browser checks navigation to `#wayfinding`, not a dead-end button or separate page. |
+| 4. Labels | Synchronized the projected label with each selected stop. The first browser run caught selection highlighting one frame late. | Updated highlight synchronously; verified the active badge and aria-pressed state both match the text route. |
+| 5. Keyboard | Added focus, yaw and tilt controls, bounded tilt, left/right buttons and reset. | Browser presses ArrowUp and verifies the pitch changes, then resets to the original yaw; units verify clamp and projection. |
+| 6. Touch | Added horizontal pointer orbit without taking over normal vertical scrolling. Kept named buttons as alternatives. | 390px Chromium dispatches true touch start/move/end and checks yaw changes. Route tap works at 320px and 390px. |
+| 7. Two representations | Kept the 3D and overhead modes synchronized to one chosen destination. | Browser switches to the overhead map, verifies the route endpoint, chooses Lift, and returns to the projected model without losing selection. |
+| 8. Failure recovery | A hardware or context failure must not interrupt navigation. Shows overhead mode and keeps the chosen stop if the context is lost; the initialization fallback also accepts route selection. | Browser checks the no-WebGL preset, and simulates context loss where the engine exposes the test extension. |
+| 9. No script / motion | Added a literal SVG floor and an initial written route in HTML; no scene animates independently of user input. | JavaScript-off browser sees the diagram and reception directions. Reduced-motion/no-WebGL preview reports no animation and can still use the Lift choice. |
+| 10. Interaction cost | Deferred the 4,883-byte native renderer until the floor panel nears the viewport; buffered route geometry and drew one frame per pending update. | Tests confirm no high-cost module on initial landing and no additional drawing while idle. Device pixels are capped at 960×720. |
+| 11. Narrow readability | Switched to stacked panels and only the active label plus Entry on narrow widths. All destination controls keep at least 44px tap targets. | 320px/390px touch and scroll-width regression; no horizontal page overflow, booking remains usable. |
+| 12. Honest safety and continuity | Made schematic wording explicit, synced text and diagram, and preserved appointment, calendar, checklist, local pass, and content workflows. | 12 unit tests, desktop and 320px/390px Chromium, no new write methods or browser storage, only the deferred same-origin renderer GET after initial render. |
+
+Run `npm test` and `npm run test:browser`. If testing on a CI machine with software-backed WebGL, set `DEMO_WEBGL_TEST=1` to exercise the genuine model, pixel comparison, keyboard, touch, and canvas fallback. Use `DEMO_MAP_SCREENSHOT` for a true browser capture.
