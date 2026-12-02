@@ -9,7 +9,7 @@ python3 -m http.server 8080
 node --test
 ```
 
-Open http://localhost:8080. The demo can be deployed to any static HTTP host. Test all service filters, booking preselection, invalid service/provider/slot combinations, the completion screen, retry, native dialog dismissal, and phone-width layouts.
+Open http://localhost:8080. The demo can be deployed to any static HTTP host. The visit desk includes searchable provider and location directories, a compare view, guided walkthroughs, sample week scheduling, checklist export, and a privacy-safe calendar example. Test all service filters, booking preselection, invalid service/provider/slot combinations, the completion screen, retry, native dialog dismissal, and phone-width layouts.
 
 ## Reproducible browser test
 ```sh
@@ -26,3 +26,5 @@ The test runs against a private localhost port by default. Set `DEMO_URL` for a 
 3. Improved dialogue announcements, touch targets, and high-contrast mode support.
 4. Added a no-script booking guard and prioritized the local, dimensioned hero asset.
 5. Added a reproducible browser regression suite covering the full workflow and privacy behavior.
+
+For the ten feature and refinement passes, see [Visit desk acceptance evidence](docs/visit-desk.md).

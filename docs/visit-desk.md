@@ -1,0 +1,26 @@
+# Meridian visit desk: features and evidence
+
+This is a fictional studio and a software showcase. The app accepts no patient details, sign-in, or booking requests. Search and checkbox state stay in page memory; the user may explicitly download a generic calendar file or a synthetic checklist. No write API or analytics is configured.
+
+## Ten additions and ten refinement loops
+
+Each numbered feature was reviewed, refined, then rechecked against the built app in Chromium. The existing three-step appointment and service category filter are excluded from this feature count.
+
+| # | New client workflow | Observed edge or acceptance probe | Refinement and resulting evidence |
+|---|---|---|---|
+| 1 | Expand service details | Service cards needed more decision context without a separate dead-end screen. | Native disclosure groups duration, representative formats, and derived provider count. Enter opened it and showed the primary-care count of one. |
+| 2 | Search by clinician with language and format | Exact accessible label lookup initially timed out because the implicit labels included select content. Combining filters can return no matches. | Named selects explicitly; intersected trimmed, case-insensitive search with language/format. Browser found Elena, found no conflicting match, then cleared filters and verified focus. |
+| 3 | Open clinician profiles | Provider detail and appointment selection can drift if separately copied. | Rendered profile format, language, and venues from the shared roster. Browser expanded Elena's profile, checked Garden Wing, then confirmed Elena remained selected in booking. |
+| 4 | Compare two clinicians | A third selection can destabilize layout or hidden focus when closing. | Capped the comparison at two, enabled the next after removal, returned focus to the relevant toggle, then cleared the panel. All four behaviors verified in-browser. |
+| 5 | Filter locations by access | A location CTA must never select a clinician absent from that setting. | Bound presets to the shared roster. Parking isolated Garden Wing and opening its sample schedule selected Elena at Garden Wing. |
+| 6 | Choose across three example weeks | A relative weekday alone was ambiguous; alternate dates could disappear when returning from review. | Anchored sample dates in UTC when opening the dialog and retained week/venue on edit. Verified button flow; unit test covered year rollover and invalid weeks. |
+| 7 | Download a calendar example | Export can expose clinic details or be mistaken for a reservation. | Generic transparent ICS, standard CRLF, UTC start/end, clear non-booking language, no clinician, service, or site setting. Test inspected saved bytes and the date boundary. |
+| 8 | Use and download a visit checklist | Switching modes could discard boxes already checked; browser refresh must not retain them. | Separate per-mode in-memory progress, explicit download only. Browser checked an item, changed modes, recovered it, and read the downloaded completion mark. No storage writes. |
+| 9 | Route through a first/return/video guide | Video routing and checklist should agree; a return option should not inherit an incompatible venue. | Shared guide presets set the example room and corresponding checklist. Browser checked video and Garden Wing return settings. |
+| 10 | Search common visit questions | Inexact terminology like “privacy” missed a literal title; unmatched queries looked blank. | Added keyword aliases, no-match text, and clear recovery. Browser checked case/space normalization, no matches, and restoring all four entries. |
+
+## Verification
+
+- `npm test`: seven domain tests covering the baseline and visit desk.
+- `npm run test:browser`: all ten loops above plus the original booking flow; 320px and 390px layouts; keyboard dismissal and focus; no-script fallback; no network or page storage writes during the demo.
+- Set `DEMO_URL` to smoke-test a deployed version and `DEMO_SCREENSHOT` / `DEMO_PLANNER_SCREENSHOT` to capture actual browser output.

@@ -10,6 +10,7 @@ const served = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
   ['/clinic.mjs', ['clinic.mjs', 'text/javascript; charset=utf-8']],
+  ['/planner.mjs', ['planner.mjs', 'text/javascript; charset=utf-8']],
   ['/assets/logo.svg', ['assets/logo.svg', 'image/svg+xml']],
   ['/assets/studio.svg', ['assets/studio.svg', 'image/svg+xml']],
 ]);
@@ -20,6 +21,137 @@ const server = http.createServer((req, res) => {
   res.end(fs.readFileSync(path.join(root, asset[0])));
 });
 
+async function visitDesk(page) {
+  const heading = text => page.getByRole('heading', {name:text,exact:true});
+  const btn = text => page.getByRole('button', {name:text,exact:true});
+  const fixture = (id) => page.locator(id);
+  const loops = [];
+
+  // 1. Native disclosure makes service detail accessible without another destination.
+  const primary=fixture('[data-service-detail="primary"]');
+  await primary.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await primary.getAttribute('open'),'');
+  assert.equal(await primary.getByText('30-minute sample').isVisible(),true);
+  assert.equal(await primary.getByText('1 sample clinician').isVisible(),true);
+  loops.push('service disclosure, keyboard and count');
+
+  // 2. Intersect search filters and make an empty set recoverable.
+  await page.getByLabel('Clinician search').fill('   eLeNa ');
+  await page.getByLabel('Language',{exact:true}).selectOption('Spanish');
+  await page.getByLabel('Visit format',{exact:true}).selectOption('video');
+  assert.equal(await fixture('#team-cards article').count(),1);
+  assert.equal(await heading('Dr. Elena Ruiz').isVisible(),true);
+  await page.getByLabel('Language',{exact:true}).selectOption('Hindi');
+  assert.equal(await page.getByText('No sample clinicians match those filters.',{exact:false}).isVisible(),true);
+  await btn('Clear clinician filters').click();
+  assert.equal(await fixture('#team-cards article').count(),3);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'clinician-query');
+  loops.push('combined search, empty result and reset focus');
+
+  // 3. Keep material profile details local, with a matching booking entry.
+  const elena=fixture('#team-cards article').filter({has:heading('Dr. Elena Ruiz')});
+  await elena.locator('summary').click();
+  assert.equal(await elena.getByText('Garden Wing',{exact:true}).isVisible(),true);
+  await btn('Try booking with Dr. Elena Ruiz').click();
+  assert.equal(await fixture('#provider').inputValue(),'elena');
+  await page.keyboard.press('Escape');
+  loops.push('profile data agrees with booking preselection');
+
+  // 4. Block a third selection and restore focus when removing a comparison.
+  await btn('Compare Dr. Sana Mehta').click();
+  await btn('Compare Dr. Elena Ruiz').click();
+  assert.equal(await fixture('#compare-cards article').count(),2);
+  assert.equal(await btn('Compare Dev Shah, PT').isDisabled(),true);
+  await btn('Remove Dr. Sana Mehta').click();
+  assert.equal(await btn('Compare Dev Shah, PT').isEnabled(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Compare Dr. Sana Mehta');
+  await btn('Clear comparison').click();
+  assert.equal(await fixture('#compare-panel').isVisible(),false);
+  loops.push('comparison cap, remove, clear, and focus');
+
+  // 5. Directory filters map to real venue identifiers and available demo clinicians.
+  await page.getByLabel('Location access').selectOption('parking');
+  assert.equal(await fixture('#location-cards article').count(),1);
+  assert.equal(await heading('Garden Wing').isVisible(),true);
+  await btn('See sample appointments').click();
+  assert.equal(await fixture('#booking-location').inputValue(),'garden');
+  assert.equal(await fixture('#provider').inputValue(),'elena');
+  loops.push('location access filter produces compatible venue and provider');
+
+  // 6. Verify absolute alternate week and preservation across review/edit.
+  const initial=await fixture('#slot-date').textContent();
+  await fixture('#booking-week').selectOption('1');
+  const alternate=await fixture('#slot-date').textContent();
+  assert.notEqual(initial,alternate);
+  assert.match(alternate,/UTC/);
+  await btn('Preview request').click();
+  assert.match(await fixture('#review-date').textContent(),/UTC/);
+  assert.equal(await fixture('#review-location').textContent(),'Garden Wing');
+  await btn('Edit choices').click();
+  assert.equal(await fixture('#booking-week').inputValue(),'1');
+  assert.equal(await fixture('#booking-location').inputValue(),'garden');
+  await btn('Preview request').click();
+  await btn('Complete demo').click();
+  loops.push('sample week/date and venue survive edit');
+
+  // 7. Verify a real non-booking calendar file, containing no provider information.
+  let awaiting=page.waitForEvent('download');
+  await btn('Download sample calendar event').click();
+  const calendar=await awaiting;
+  assert.equal(calendar.suggestedFilename(),'meridian-sample-visit.ics');
+  const content=fs.readFileSync(await calendar.path(),'utf8');
+  assert.match(content,/DTSTART:[0-9]{8}T[0-9]{6}Z/);
+  assert.match(content,/not an appointment/);
+  assert.doesNotMatch(content,/Elena|Garden Wing|Preventive/);
+  await btn('Done').click();
+  loops.push('downloaded valid privacy-safe calendar sample');
+
+  // 8. Checklist progress survives a format change, but is not stored or sent.
+  const mode=page.getByLabel('Checklist format');
+  const item=page.getByLabel('Review your sample branch and time');
+  await item.check();
+  assert.equal(await fixture('#checklist-status').textContent(),'1 of 3 marked ready');
+  await mode.selectOption('video');
+  assert.equal(await fixture('#checklist-status').textContent(),'0 of 3 marked ready');
+  await mode.selectOption('onsite');
+  assert.equal(await item.isChecked(),true);
+  awaiting=page.waitForEvent('download');
+  await btn('Download checklist').click();
+  const checklist=await awaiting;
+  assert.equal(checklist.suggestedFilename(),'meridian-demo-checklist.txt');
+  assert.match(fs.readFileSync(await checklist.path(),'utf8'),/\[x\] Review your sample branch and time/);
+  loops.push('checklist per-mode state and actual download');
+
+  // 9. Demonstrate realistic routing, especially remote settings and shared state.
+  const guide=page.getByLabel('Choose a walkthrough');
+  await guide.selectOption('virtual');
+  assert.equal(await heading('Video walkthrough').isVisible(),true);
+  assert.equal(await mode.inputValue(),'video');
+  await btn('Try this walkthrough').click();
+  assert.equal(await fixture('#booking-location').inputValue(),'video');
+  await page.keyboard.press('Escape');
+  await guide.selectOption('returning');
+  await btn('Try this walkthrough').click();
+  assert.equal(await fixture('#booking-location').inputValue(),'garden');
+  assert.equal(await fixture('#service').inputValue(),'preventive');
+  await page.keyboard.press('Escape');
+  loops.push('guided video/return routing and checklist coordination');
+
+  // 10. FAQ indexes synonyms, provides a no-match cue, and supports clearing.
+  const faq=page.getByLabel('Search visit questions');
+  await faq.fill('  PRIVACY ');
+  assert.match(await fixture('#faq-status').textContent(),/matching question/);
+  assert.equal(await fixture('#faq summary').first().isVisible(),false);
+  await faq.fill('NothingMatches');
+  assert.match(await fixture('#faq-status').textContent(),/No matching questions/);
+  await faq.fill('');
+  assert.equal(await fixture('#faq details:visible').count(),4);
+  loops.push('FAQ synonym, no-match, and clear');
+  assert.equal(loops.length,10);
+  for (const [index,loop] of loops.entries()) console.log('PASS '+(index+1)+': '+loop);
+}
+
 async function main() {
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -28,10 +160,13 @@ async function main() {
   const base = process.env.DEMO_URL || `http://127.0.0.1:${server.address().port}`;
   const launch = { headless: true };
   if (process.env.DEMO_CHROMIUM) launch.executablePath = process.env.DEMO_CHROMIUM;
+  if (process.env.DEMO_PROXY) launch.proxy={server:process.env.DEMO_PROXY};
+  const networkOptions={ignoreHTTPSErrors:process.env.DEMO_PROXY_TLS==='workspace-only'&&!!process.env.DEMO_PROXY};
   let browser;
   try {
     browser = await chromium.launch(launch);
-    const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const desktop = await browser.newPage({ ...networkOptions, viewport: { width: 1440, height: 900 } });
+    desktop.setDefaultTimeout(7000);
     const errors = [];
     const requests = [];
     desktop.on('pageerror', (err) => errors.push(err.message));
@@ -73,20 +208,32 @@ async function main() {
     assert.equal(await desktop.locator('#booking').isVisible(), false);
     assert.equal(await desktop.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Try booking with Dr. Elena Ruiz');
     assert.equal(await desktop.evaluate(() => localStorage.length + sessionStorage.length), 0);
+    await visitDesk(desktop);
+    if(process.env.DEMO_PLANNER_SCREENSHOT){
+      const screenshot={path:process.env.DEMO_PLANNER_SCREENSHOT};
+      if(screenshot.path.endsWith('.jpg')) screenshot.quality=87;
+      await desktop.locator('#visit').screenshot(screenshot);
+    }
+    assert.equal(await desktop.evaluate(()=>localStorage.length+sessionStorage.length),0);
     assert.equal(requests.length, initialRequests);
     assert.deepEqual(errors, []);
 
     for (const width of [320, 390]) {
-      const phone = await browser.newPage({ viewport: { width, height: 780 }, isMobile: true, hasTouch: true });
+      const phone = await browser.newPage({ ...networkOptions, viewport: { width, height: 780 }, isMobile: true, hasTouch: true });
+      phone.setDefaultTimeout(7000);
       await phone.goto(base);
       assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), width);
       await phone.getByRole('button', { name: 'Try appointment booking' }).click();
       await phone.getByRole('button', { name: 'Preview request' }).click();
       await phone.getByRole('button', { name: 'Complete demo' }).click();
       assert.equal(await phone.getByText('Sample request complete').isVisible(), true);
+      await phone.getByRole('button',{name:'Done'}).click();
+      await phone.getByLabel('Choose a walkthrough').selectOption('virtual');
+      assert.equal(await phone.getByRole('heading',{name:'Video walkthrough'}).isVisible(),true);
+      assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth),width);
       await phone.close();
     }
-    const noScript = await browser.newPage({ javaScriptEnabled: false });
+    const noScript = await browser.newPage({ ...networkOptions, javaScriptEnabled: false });
     await noScript.goto(base);
     assert.equal(await noScript.getByRole('button', { name: 'Try appointment booking' }).isDisabled(), true);
     assert.equal(await noScript.getByRole('heading', { name: 'Care services.' }).isVisible(), true);
