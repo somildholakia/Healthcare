@@ -64,3 +64,22 @@ export function calendarFile(date,now=new Date()){
 export function serviceProviderCount(service){
  return Object.hasOwn(services,service) ? clinicians.filter(p=>p.services.includes(service)).length : 0;
 }
+
+export function scheduleDays(week,venue='',now=new Date()){
+  if(!Number.isInteger(week)||week<0||week>2)return [];
+  const slots=Object.keys(plannerWeekdays);
+  return slots.map(slot=>{
+    const date=appointmentDate(slot,week,now);
+    const entries=clinicians.filter(person=>person.times.includes(slot)).flatMap(person=>{
+      const selectable=bookingLocations(person.id).filter(([id])=>!venue||id===venue);
+      if(!selectable.length)return [];
+      const chosen=selectable[0];
+      return [{provider:person.id,name:person.name,service:person.services[0],venue:chosen[0],setting:chosen[1].name,date,slot}];
+    });
+    return {slot,date,entries};
+  });
+}
+
+export function slotTime(date){
+  return new Intl.DateTimeFormat('en',{timeZone:'UTC',hour:'numeric',minute:'2-digit',hour12:true}).format(date);
+}

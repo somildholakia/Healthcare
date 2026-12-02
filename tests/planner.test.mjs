@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {appointmentDate,bookingLocations,calendarFile,checklists,dateLabel,filterLocations,filterProviders,guide,nextMonday,serviceProviderCount} from '../planner.mjs';
+import {appointmentDate,bookingLocations,calendarFile,checklists,dateLabel,filterLocations,filterProviders,guide,nextMonday,serviceProviderCount,scheduleDays,slotTime} from '../planner.mjs';
 import {clinicians} from '../clinic.mjs';
 test('provider filters are combined and normalize text input',()=>{
  assert.deepEqual(filterProviders('all','  eLEna  ','Spanish','video').map(p=>p.id),['elena']);
@@ -34,4 +34,15 @@ test('calendar files have CRLF, exact UTC start/end, and no service or clinician
  assert.match(event,/END:VCALENDAR\r\n$/);
  assert.match(event,/not an appointment/);
  assert.doesNotMatch(event,/Sana|Elena|Physiotherapy|North Courtyard/i);
+});
+
+test('schedule identifies filtered venue, matching clinician and UTC time',()=>{
+ const now=new Date('2026-12-31T00:00:00Z');
+ const video=scheduleDays(1,'video',now);
+ assert.equal(video.length,4);
+ assert.ok(video.flatMap(day=>day.entries).every(entry=>entry.venue==='video'&&entry.provider!=='dev'));
+ assert.equal(video[0].date.toISOString(),'2027-01-11T09:30:00.000Z');
+ assert.equal(slotTime(video[0].date),'9:30 AM');
+ assert.deepEqual(scheduleDays(3,'video',now),[]);
+ assert.equal(scheduleDays(0,'not-a-location',now).flatMap(day=>day.entries).length,0);
 });

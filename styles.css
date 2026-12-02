@@ -80,3 +80,55 @@ button:disabled{opacity:.55;cursor:not-allowed}
 }
 @media(max-width:420px){.compare-panel .cards{grid-template-columns:1fr}.schedule-group{grid-template-columns:1fr}dialog{padding-inline:17px}}
 @media(forced-colors:active){.mini-tags li,.compare-panel,.planner-card{border-color:CanvasText}.compare-toggle[aria-pressed=true]{outline:2px solid Highlight}}
+
+/* Schedule overview, visit pass, and persistent small-screen navigation */
+.schedule-band{background:#eef2e6}
+.schedule-board{background:#fbfcf6;border:1px solid #cbd6c3;border-radius:14px;padding:clamp(13px,2.1vw,25px)}
+.board-top{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+.board-week{display:flex;align-items:center;gap:9px;min-width:0}
+.board-week button{width:44px;min-width:44px;height:44px;border:1px solid #afbea8;color:var(--forest);background:white;border-radius:6px;font-size:1.2rem}
+.board-week button:disabled{opacity:.46;cursor:not-allowed}
+.board-week p{font-weight:700;font-size:.93rem;color:var(--forest);margin:0;line-height:1.45}
+.board-view{width:min(235px,100%)}
+.board-note{font-size:.87rem;color:var(--muted);margin:13px 0 11px;line-height:1.55}
+.board-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.board-day{padding:10px;border:1px solid #d4ddcc;border-radius:8px;background:#f2f5eb;min-width:0}
+.board-day h3{font-size:.9rem;margin:0 0 9px}
+.board-empty{font-size:.84rem;line-height:1.4;color:var(--muted)}
+.board-slot{display:grid;width:100%;text-align:left;gap:4px;padding:9px;min-height:52px;border:1px solid #b5c7ad;background:white;color:var(--forest);border-radius:6px;margin-bottom:6px}
+.board-slot:last-child{margin-bottom:0}.board-slot:hover{background:var(--mint)}
+.board-slot strong{font-size:1rem}.board-slot span{font-size:.86rem}.board-slot small{font-size:.75rem;color:var(--muted)}
+.visit-pass{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:11px;border:1px solid #b2c397;border-radius:12px;background:#e7efda;color:var(--forest);padding:16px 20px;margin-bottom:14px}
+.visit-pass .eyebrow{margin-bottom:6px;color:#4b6545}.visit-pass .eyebrow span{background:#7d9a54}
+.visit-pass h3{font:400 clamp(1.7rem,3vw,2.15rem) Georgia;letter-spacing:-.04em;margin:0 0 8px}
+.visit-pass p:not(.eyebrow){margin:0 0 5px;line-height:1.55;color:var(--muted)}
+.visit-pass .pass-status{font-weight:700;font-size:.86rem}
+.pass-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px 13px;flex-wrap:wrap}
+#view-pass{min-height:44px}
+.mobile-dock{display:none}
+@media(max-width:755px){
+  .board-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .visit-pass{grid-template-columns:1fr}
+  .pass-actions{justify-content:flex-start}
+  .mobile-dock{display:grid;grid-template-columns:.78fr 1.15fr 1.36fr;gap:5px;position:fixed;z-index:4;inset:auto 0 0;background:#f8f9f0;border-top:1px solid #c6d0bf;padding:6px max(12px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-shadow:0 -4px 14px #15372c15}
+  .mobile-dock a,.mobile-dock button{min-height:46px;display:grid;place-items:center;border:0;padding:5px 2px;border-radius:7px;background:transparent;color:var(--forest);font-size:.86rem;font-weight:700;text-align:center;text-decoration:none;line-height:1.15}
+  .mobile-dock button{background:var(--forest);color:white}
+  body:has(dialog[open]) .mobile-dock{display:none}
+  body:has(.mobile-dock:not([hidden])) footer{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .site-header nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .site-header nav a{justify-content:center;border-radius:6px;background:#e9eedf;padding:6px 3px;text-align:center;white-space:normal;font-weight:700;font-size:.8rem}
+  .hero-actions .button,.hero-actions .text-link{min-height:48px}
+  .hero-content .eyebrow{letter-spacing:.08em}
+  #schedule,#visit{scroll-margin-top:8px}
+  dialog{max-height:calc(100dvh - 20px)}
+}
+@media(max-width:370px){
+  .header-in{align-items:center}
+  .hero h1{font-size:clamp(3.2rem,15vw,3.7rem)}
+  .hero-actions{align-items:flex-start;flex-direction:column;gap:4px}
+  .hero-actions .text-link{min-height:44px}
+  .board-grid{grid-template-columns:1fr}
+  .board-week{width:100%;justify-content:space-between}
+  .board-view{width:100%}
+}
+@media(forced-colors:active){.board-slot,.board-week button,.mobile-dock button,.visit-pass,.site-header nav a{border:1px solid CanvasText}}

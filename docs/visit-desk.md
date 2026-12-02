@@ -26,3 +26,11 @@ Each numbered feature was reviewed, refined, then rechecked against the built ap
 - Set `DEMO_URL` to smoke-test a deployed version and `DEMO_SCREENSHOT` / `DEMO_PLANNER_SCREENSHOT` to capture actual browser output.
 
 The identical Chromium suite also passed on the public Vercel release, including both downloaded artifacts, 320px and 390px layouts, and no-script fallback. The production alias returned HTTP 200. The public runner waits for the required interface instead of arbitrary network quiescence.
+
+## Mobile and scheduling expansion
+
+- **Sample schedule board:** Browse a public example week, filter venue, and pick a clinician/time card. The booking view opens using the exact displayed week, time, and location. Unit tests cover out-of-range weeks, UTC labels, and preventing the in-person-only clinician from appearing in video results.
+- **Page-only visit pass:** After confirming a sample, open its pass. A change does not replace the previous pass until the walkthrough is confirmed. Clear offers explicit confirmation. Nothing is sent, reserved, or saved to device storage.
+- **Phone usability:** The 320px/390px views have a persistent three-action strip with at least 44px targets, a compact visible navigation grid, single-column schedule at 320px, tighter hero spacing, and modal-safe viewport height. The bottom controls disappear while a dialog is active instead of intercepting touch. Keyboard focus moves to the visit-pass heading and to the appropriate action after clearing.
+
+The browser suite checks both feature workflows, prior loops, real downloads, no JS fallback, no outgoing writes, and 320px/390px touch through the bottom strip, date selection, review, confirmation, and visit pass. The mobile layout captures are from real browser output.

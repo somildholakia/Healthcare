@@ -152,6 +152,57 @@ async function visitDesk(page) {
   for (const [index,loop] of loops.entries()) console.log('PASS '+(index+1)+': '+loop);
 }
 
+async function testThirdPass(page) {
+  const button=(name)=>page.getByRole('button',{name,exact:true});
+  const board=page.locator('#schedule');
+  const start=await page.locator('#board-range').textContent();
+  assert.equal(await button('Previous sample week').isDisabled(),true);
+  await button('Next sample week').click();
+  const second=await page.locator('#board-range').textContent();
+  assert.notEqual(start,second);
+  await button('Next sample week').click();
+  assert.equal(await button('Next sample week').isDisabled(),true);
+  await button('Previous sample week').click();
+  assert.equal(await page.locator('#board-range').textContent(),second);
+  await board.getByLabel('Example setting').selectOption('video');
+  const slots=board.locator('.board-slot');
+  assert.ok(await slots.count()>0);
+  for(const row of await slots.all())assert.match(await row.textContent(),/Video room/);
+  await slots.first().click();
+  assert.equal(await page.locator('#booking-week').inputValue(),'1');
+  assert.equal(await page.locator('#booking-location').inputValue(),'video');
+  await button('Preview request').click();
+  await button('Complete demo').click();
+  await button('View sample visit pass').click();
+  await page.waitForFunction(()=>document.activeElement.id==='visit-pass-title');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'visit-pass-title');
+  const original=await page.locator('#visit-pass-summary').textContent();
+  assert.match(original,/Video room/);
+  await button('Change sample visit').click();
+  assert.equal(await page.locator('#booking-week').inputValue(),'1');
+  await page.locator('#booking-week').selectOption('2');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#visit-pass-summary').textContent(),original);
+  await button('Change sample visit').click();
+  await page.locator('#booking-week').selectOption('2');
+  await button('Preview request').click();
+  await button('Complete demo').click();
+  await button('View sample visit pass').click();
+  assert.notEqual(await page.locator('#visit-pass-summary').textContent(),original);
+  assert.match(await page.locator('#visit-pass-status').textContent(),/updated/);
+  await button('Clear sample visit').click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'pass-cancel-confirm');
+  await button('Keep this example').click();
+  assert.equal(await button('Change sample visit').isVisible(),true);
+  await button('Clear sample visit').click();
+  await button('Yes, clear this example').click();
+  assert.equal(await button('Choose a sample visit').isVisible(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'pass-empty-book');
+  assert.match(await page.locator('#visit-pass-status').textContent(),/Nothing was sent/);
+  console.log('PASS schedule overview: week bounds, compatible location, exact booking handoff');
+  console.log('PASS visit pass: confirm, abandon edit, change, cancel confirmation, keyboard focus');
+}
+
 async function main() {
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -211,6 +262,7 @@ async function main() {
     assert.equal(await desktop.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Try booking with Dr. Elena Ruiz');
     assert.equal(await desktop.evaluate(() => localStorage.length + sessionStorage.length), 0);
     await visitDesk(desktop);
+    await testThirdPass(desktop);
     if(process.env.DEMO_PLANNER_SCREENSHOT){
       const screenshot={path:process.env.DEMO_PLANNER_SCREENSHOT};
       if(screenshot.path.endsWith('.jpg')) screenshot.quality=87;
@@ -225,14 +277,22 @@ async function main() {
       phone.setDefaultTimeout(7000);
       await phone.goto(base,{waitUntil:'domcontentloaded',timeout:40_000});
       assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), width);
-      await phone.getByRole('button', { name: 'Try appointment booking' }).click();
-      await phone.getByRole('button', { name: 'Preview request' }).click();
-      await phone.getByRole('button', { name: 'Complete demo' }).click();
+      const mobileDock=phone.getByRole('navigation',{name:'Quick visit actions'});
+      assert.equal(await mobileDock.isVisible(),true);
+      for(const target of await mobileDock.locator('a,button').all())assert.ok((await target.boundingBox()).height>=44);
+      await mobileDock.getByRole('link',{name:'Sample times'}).tap();
+      await phone.getByRole('heading',{name:'Sample schedule.'}).waitFor();
+      await phone.locator('.board-slot').first().tap();
+      await phone.getByRole('button', { name: 'Preview request' }).tap();
+      await phone.getByRole('button', { name: 'Complete demo' }).tap();
       assert.equal(await phone.getByText('Sample request complete').isVisible(), true);
-      await phone.getByRole('button',{name:'Done'}).click();
+      await phone.getByRole('button',{name:'View sample visit pass'}).tap();
+      assert.equal(await mobileDock.isVisible(),true);
+      assert.match(await phone.locator('#visit-pass-summary').textContent(),/UTC/);
       await phone.getByLabel('Choose a walkthrough').selectOption('virtual');
       assert.equal(await phone.getByRole('heading',{name:'Video walkthrough'}).isVisible(),true);
       assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(width===390&&process.env.DEMO_PHONE_SCREENSHOT){await phone.evaluate(()=>window.scrollTo(0,0));const screenshot={path:process.env.DEMO_PHONE_SCREENSHOT};if(screenshot.path.endsWith('.jpg'))screenshot.quality=87;await phone.screenshot(screenshot)}
       await phone.close();
     }
     const noScript = await browser.newPage({ ...networkOptions, javaScriptEnabled: false });

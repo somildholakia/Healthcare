@@ -1,5 +1,5 @@
 import { clinicians, services, times, getProviders, buildPreview } from './clinic.mjs';
-import { roster, locations, serviceDetails, guide, checklists, filterProviders, filterLocations, bookingLocations, appointmentDate, dateLabel, calendarFile, serviceProviderCount } from './planner.mjs';
+import { roster, locations, serviceDetails, guide, checklists, filterProviders, filterLocations, bookingLocations, appointmentDate, dateLabel, calendarFile, serviceProviderCount, scheduleDays, slotTime } from './planner.mjs';
 
 const one = selector => document.querySelector(selector);
 const team = one('#team-cards');
@@ -24,6 +24,11 @@ let activeFilter='all';
 let trigger;
 let currentPreview;
 let calendarAnchor=new Date();
+const boardAnchor=new Date();
+let boardWeek=0;
+let visitPass=null;
+let changingPass=false;
+let askingToClear=false;
 
 const addOption = (select, val, label) => select.add(new Option(label, val));
 const element = (tag, text, cls) => {
@@ -182,13 +187,48 @@ function refreshProviders(picked,preferredVenue) {
   }
   refreshVenue(preferredVenue);refreshTimes();
 }
-function startBooking(button) {
+function renderBoard(){
+  const selected=one('#board-venue').value;
+  const days=scheduleDays(boardWeek,selected,boardAnchor);
+  const labels=days.map(day=>dateLabel(day.date));
+  one('#board-range').textContent=`Sample week ${boardWeek+1} · ${labels[0]} to ${labels.at(-1)}`;
+  one('#board-prev').disabled=boardWeek===0;
+  one('#board-next').disabled=boardWeek===2;
+  one('#board-grid').replaceChildren(...days.map(day=>{
+    const card=element('article','','board-day');
+    card.append(element('h3',dateLabel(day.date)));
+    if(!day.entries.length)card.append(element('p','No sample times here.','board-empty'));
+    for(const entry of day.entries){
+      const button=configureBooking(control('','board-slot'),entry.service,entry.provider,entry.venue);
+      button.append(element('strong',slotTime(entry.date)),element('span',entry.name),element('small',entry.setting));
+      button.dataset.week=String(boardWeek);button.dataset.slot=entry.slot;
+      button.dataset.anchor=boardAnchor.toISOString();
+      card.append(button);
+    }
+    return card;
+  }));
+}
+function renderPass(){
+  const selected=!!visitPass;
+  one('#visit-pass-summary').textContent=selected
+    ?`${dateLabel(visitPass.date)} · ${slotTime(visitPass.date)} UTC · ${visitPass.location}`
+    :'No sample visit selected yet. Complete a walkthrough to see how a visit pass works.';
+  one('#pass-empty-book').hidden=selected;
+  one('#pass-change').hidden=!selected||askingToClear;
+  one('#pass-cancel').hidden=!selected||askingToClear;
+  one('#pass-cancel-confirm').hidden=!askingToClear;
+  one('#pass-cancel-back').hidden=!askingToClear;
+}
+function startBooking(button,previous=null) {
   if(!canDialog||dialog.open)return;
-  trigger=button;
-  currentPreview=null;calendarAnchor=new Date();week.value='0';
+  trigger=button;changingPass=!!previous;
+  currentPreview=null;
+  calendarAnchor=previous?.anchor??(button.dataset.anchor?new Date(button.dataset.anchor):new Date());
+  week.value=String(previous?.week??button.dataset.week??0);
   showPane('form');
-  service.value=button.dataset.service??Object.keys(services)[0];
-  refreshProviders(button.dataset.provider,button.dataset.location);
+  service.value=previous?.serviceId??button.dataset.service??Object.keys(services)[0];
+  refreshProviders(previous?.providerId??button.dataset.provider,previous?.venueId??button.dataset.location);
+  refreshTimes(previous?.slotId??button.dataset.slot);
   dialog.showModal();one('#booking-title').focus();
 }
 for(const [id,title] of Object.entries(services))addOption(service,id,title);
@@ -201,6 +241,31 @@ for(const details of document.querySelectorAll('[data-service-detail]')){
 for(const node of document.querySelectorAll('.js-only'))node.hidden=false;
 for(const button of document.querySelectorAll('button[data-book]'))button.disabled=!canDialog;
 renderTeam();renderLocations();renderChecklist();updateGuide();
+for(const [id,item] of Object.entries(locations))addOption(one('#board-venue'),id,item.name);
+renderBoard();renderPass();
+one('#board-prev').addEventListener('click',()=>{if(boardWeek>0){boardWeek--;renderBoard();if(boardWeek===0)one('#board-next').focus()}});
+one('#board-next').addEventListener('click',()=>{if(boardWeek<2){boardWeek++;renderBoard();if(boardWeek===2)one('#board-prev').focus()}});
+one('#board-venue').addEventListener('change',renderBoard);
+one('#pass-change').addEventListener('click',event=>{if(visitPass)startBooking(event.currentTarget,visitPass)});
+one('#pass-cancel').addEventListener('click',()=>{
+ askingToClear=true;renderPass();
+ one('#visit-pass-status').textContent='Clear this example from the page? No real appointment exists.';
+ one('#pass-cancel-confirm').focus();
+});
+one('#pass-cancel-back').addEventListener('click',()=>{
+ askingToClear=false;renderPass();
+ one('#visit-pass-status').textContent='Sample visit kept.';
+ one('#pass-cancel').focus();
+});
+one('#pass-cancel-confirm').addEventListener('click',()=>{
+ askingToClear=false;visitPass=null;renderPass();
+ one('#visit-pass-status').textContent='Sample visit cleared. Nothing was sent.';
+ one('#pass-empty-book').focus();
+});
+let focusVisitPass=false;
+one('#view-pass').addEventListener('click',()=>{
+ focusVisitPass=true;dialog.close();one('#visit-pass-title').focus();
+});
 filters.addEventListener('click',event=>{
   const button=event.target.closest('button[data-filter]');
   if(!button)return;
@@ -254,7 +319,7 @@ form.addEventListener('submit',event=>{
   const preview=buildPreview(service.value,provider.value,slot.value);
   const date=appointmentDate(slot.value,Number(week.value),calendarAnchor);
   if(!preview||!date||!roster[provider.value]?.locations.includes(venue.value))return;
-  currentPreview={...preview,date,location:locations[venue.value].name};
+  currentPreview={...preview,date,location:locations[venue.value].name,serviceId:service.value,providerId:provider.value,venueId:venue.value,slotId:slot.value,week:Number(week.value),anchor:calendarAnchor};
   for(const key of ['service','provider','time','location'])one(`#review-${key}`).textContent=currentPreview[key];
   one('#review-date').textContent=dateLabel(date)+' (UTC)';
   showPane('review');one('#booking-review h3').focus();
@@ -262,6 +327,9 @@ form.addEventListener('submit',event=>{
 one('#confirm-preview').addEventListener('click',()=>{
   if(!currentPreview)return;
   const {service,provider,time,location}=currentPreview;
+  visitPass=currentPreview;askingToClear=false;renderPass();
+  one('#visit-pass-status').textContent=changingPass?'Sample visit updated. Nothing was sent.':'Sample visit pass ready. Nothing was sent.';
+  changingPass=false;
   one('#booking-summary').textContent=`${service} with ${provider} · ${time}. ${location}.`;
   showPane('result');one('#booking-result h3').focus();
 });
@@ -275,4 +343,7 @@ one('#reset-book').addEventListener('click',()=>{
 });
 one('.close').addEventListener('click',()=>dialog.close());
 one('#done').addEventListener('click',()=>dialog.close());
-dialog.addEventListener('close',()=>trigger?.focus());
+dialog.addEventListener('close',()=>{
+  if(focusVisitPass){focusVisitPass=false}
+  else trigger?.focus();
+});
