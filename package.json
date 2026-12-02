@@ -1,0 +1,12 @@
+{
+  "name": "meridian-health-studio-demo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/clinic.test.mjs",
+    "test:browser": "node tests/browser-smoke.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

@@ -5,10 +5,17 @@ const filters = one('#filters');
 const dialog = one('#booking');
 const form = one('#booking-form');
 const result = one('#booking-result');
+const review = one('#booking-review');
+const steps = {form:'Step 1 of 3 · Choose a visit',review:'Step 2 of 3 · Review choices',result:'Step 3 of 3 · Demo complete'};
 const service = one('#service');
 const provider = one('#provider');
 const slot = one('#slot');
 let trigger;
+let currentPreview;
+function showPane(pane) {
+  for (const [id, node] of Object.entries({form,review,result})) node.hidden=id !== pane;
+  one('#booking-step').textContent=steps[pane];
+}
 const addOption = (select, val, label) => select.add(new Option(label, val));
 const element = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -25,6 +32,7 @@ function renderTeam(filter) {
     avatar.dataset.tone = person.tone;
     const button = element('button','Try booking','text-link');
     button.type = 'button';
+    button.disabled = typeof dialog.showModal !== 'function';
     button.dataset.book = '';
     button.dataset.provider = person.id;
     button.dataset.service = filter === 'all' ? person.services[0] : filter;
@@ -47,8 +55,8 @@ function refreshProviders(picked) {
 }
 function startBooking(button) {
   trigger = button;
-  form.hidden = false;
-  result.hidden = true;
+  currentPreview = null;
+  showPane('form');
   service.value = button.dataset.service ?? Object.keys(services)[0];
   refreshProviders(button.dataset.provider);
   dialog.showModal();
@@ -56,6 +64,7 @@ function startBooking(button) {
 }
 for (const [id, title] of Object.entries(services)) addOption(service,id,title);
 renderTeam('all');
+if (typeof dialog.showModal === 'function') for (const button of document.querySelectorAll('button[data-book]')) button.disabled=false;
 filters.addEventListener('click', (event) => {
  const button = event.target.closest('button[data-filter]');
  if(!button) return;
@@ -70,18 +79,33 @@ service.addEventListener('change',()=>refreshProviders());
 provider.addEventListener('change',()=>refreshTimes());
 form.addEventListener('submit',(event)=>{
   event.preventDefault();
-  const preview = buildPreview(service.value,provider.value,slot.value);
-  if (!preview) return;
-  one('#booking-summary').textContent = preview.service + ' with ' + preview.provider + ' · ' + preview.time + '.';
-  form.hidden = true;
-  result.hidden = false;
+  currentPreview = buildPreview(service.value,provider.value,slot.value);
+  if (!currentPreview) return;
+  for (const key of ['service','provider','time']) one(`#review-${key}`).textContent = currentPreview[key];
+  showPane('review');
+  one('#booking-review h3').focus();
+});
+one('#confirm-preview').addEventListener('click',()=>{
+  if (!currentPreview) return;
+  const {service,provider,time}=currentPreview;
+  one('#booking-summary').textContent = `${service} with ${provider} · ${time}.`;
+  showPane('result');
   one('#booking-result h3').focus();
 });
-one('#reset-book').addEventListener('click',()=>{
-  result.hidden=true;
-  form.hidden=false;
+one('#edit-preview').addEventListener('click',()=>{
+  showPane('form');
   service.focus();
 });
+one('#reset-book').addEventListener('click',()=>{
+  startOver();
+  service.focus();
+});
+function startOver() {
+  currentPreview=null;
+  service.value = Object.keys(services)[0];
+  refreshProviders();
+  showPane('form');
+}
 one('.close').addEventListener('click',()=>dialog.close());
 one('#done').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('close',()=>trigger?.focus());
