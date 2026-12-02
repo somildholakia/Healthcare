@@ -33,18 +33,18 @@ async function visitDesk(page) {
   await page.keyboard.press('Enter');
   assert.equal(await primary.getAttribute('open'),'');
   assert.equal(await primary.getByText('30-minute sample').isVisible(),true);
-  assert.equal(await primary.getByText('1 sample clinician').isVisible(),true);
+  assert.equal(await primary.getByText('1 sample team member').isVisible(),true);
   loops.push('service disclosure, keyboard and count');
 
   // 2. Intersect search filters and make an empty set recoverable.
-  await page.getByLabel('Clinician search').fill('   eLeNa ');
+  await page.getByLabel('Team search').fill('   eLeNa ');
   await page.getByLabel('Language',{exact:true}).selectOption('Spanish');
   await page.getByLabel('Visit format',{exact:true}).selectOption('video');
   assert.equal(await fixture('#team-cards article').count(),1);
   assert.equal(await heading('Dr. Elena Ruiz').isVisible(),true);
   await page.getByLabel('Language',{exact:true}).selectOption('Hindi');
-  assert.equal(await page.getByText('No sample clinicians match those filters.',{exact:false}).isVisible(),true);
-  await btn('Clear clinician filters').click();
+  assert.equal(await page.getByText('No sample team members match those filters.',{exact:false}).isVisible(),true);
+  await btn('Clear team filters').click();
   assert.equal(await fixture('#team-cards article').count(),6);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'clinician-query');
   loops.push('combined search, empty result and reset focus');
@@ -237,7 +237,7 @@ async function main() {
     const initialRequests = requests.length;
     await desktop.getByRole('button', { name: 'Preventive care', exact: true }).click();
     assert.equal(await desktop.locator('#team-cards article').count(), 2);
-    assert.equal(await desktop.locator('#filter-status').textContent(), '2 sample clinicians shown');
+    assert.equal(await desktop.locator('#filter-status').textContent(), '2 sample team members shown');
     await desktop.getByRole('button', { name: 'Try booking with Dr. Elena Ruiz' }).focus();
     await desktop.keyboard.press('Enter');
     assert.equal(await desktop.getByRole('dialog').isVisible(), true);
@@ -267,7 +267,7 @@ async function main() {
     await desktop.getByLabel('Language',{exact:true}).selectOption('Marathi');
     assert.equal(await expanded.isVisible(),true);
     assert.equal(await desktop.locator('#team-cards article').count(),1);
-    await desktop.getByRole('button',{name:'Clear clinician filters',exact:true}).click();
+    await desktop.getByRole('button',{name:'Clear team filters',exact:true}).click();
     if(process.env.DEMO_DIRECTORY_SCREENSHOT){
       const screenshot={path:process.env.DEMO_DIRECTORY_SCREENSHOT};
       if(screenshot.path.endsWith('.jpg')) screenshot.quality=87;

@@ -84,10 +84,10 @@ function renderTeam() {
     return card;
   }));
   if(!visible.length){
-    const empty=element('p','No sample clinicians match those filters. Change a filter or clear all filters.','empty-state');
+    const empty=element('p','No sample team members match those filters. Change a filter or clear all filters.','empty-state');
     team.append(empty);
   }
-  one('#filter-status').textContent=visible.length+(visible.length===1?' sample clinician shown':' sample clinicians shown');
+  one('#filter-status').textContent=visible.length+(visible.length===1?' sample team member shown':' sample team members shown');
   one('#clear-filters').hidden=!query.value&&activeFilter==='all'&&!language.value&&!format.value;
   updateCompareControls();
 }
@@ -102,7 +102,7 @@ function updateCompareControls(){
 function renderCompare(){
   const panel=one('#compare-panel');
   panel.hidden=!compare.size;
-  one('#compare-status').textContent=compare.size===1?'Choose one more clinician to compare, or remove this selection.':'Two clinicians selected. Remove one to compare another.';
+  one('#compare-status').textContent=compare.size===1?'Choose one more team member to compare, or remove this selection.':'Two team members selected. Remove one to compare another.';
   one('#compare-cards').replaceChildren(...[...compare].map(id=>{
     const person=clinicians.find(entry=>entry.id===id);
     const data=roster[id];
@@ -164,7 +164,7 @@ function updateFAQ(){
 }
 function updateDate(){
   const date=appointmentDate(slot.value,Number(week.value),calendarAnchor);
-  one('#slot-date').textContent=date?dateLabel(date)+' · all sample times shown in UTC':'Choose a clinician to see sample times';
+  one('#slot-date').textContent=date?dateLabel(date)+' · all sample times shown in UTC':'Choose a team member to see sample times';
 }
 function refreshTimes(picked) {
   slot.replaceChildren();
@@ -236,7 +236,7 @@ for(const details of document.querySelectorAll('[data-service-detail]')){
   const id=details.dataset.serviceDetail;
   const data=serviceDetails[id];
   const count=serviceProviderCount(id);
-  details.querySelector('div').append(element('p',data.detail),makeTags([data.duration,`${count} sample clinician${count===1?'':'s'}`]),element('p',data.visits,'fine'));
+  details.querySelector('div').append(element('p',data.detail),makeTags([data.duration,`${count} sample team member${count===1?'':'s'}`]),element('p',data.visits,'fine'));
 }
 for(const node of document.querySelectorAll('.js-only'))node.hidden=false;
 for(const button of document.querySelectorAll('button[data-book]'))button.disabled=!canDialog;
