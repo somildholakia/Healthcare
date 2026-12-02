@@ -286,9 +286,13 @@ async function main() {
     const home = await desktop.goto(base, { waitUntil:'domcontentloaded',timeout:40_000 });
     assert.equal(home.status(), 200);
     await desktop.locator('#team-cards article').first().waitFor();
-    await desktop.locator('.hero-illustration img').evaluate(img=>img.decode());
     assert.equal(await desktop.locator('#team-cards article').count(), 6);
-    assert.equal(await desktop.locator('.hero-illustration img').evaluate((img) => img.complete && img.naturalWidth > 0), true);
+    assert.equal(await desktop.locator('#top > #wayfinding').count(),1);
+    assert.equal(await desktop.locator('#wayfinding-stage').evaluate(stage=>stage.getBoundingClientRect().bottom<window.innerHeight),true);
+    if(process.env.DEMO_WEBGL_TEST){
+      await desktop.waitForFunction(()=>document.querySelector('#wayfinding-stage').dataset.mode==='3d'&&Number(document.querySelector('#wayfinding-canvas').dataset.draws)>0);
+      assert.equal(await desktop.locator('#top canvas').isVisible(),true);
+    }
     if (process.env.DEMO_SCREENSHOT) {
       const screenshot = { path: process.env.DEMO_SCREENSHOT };
       if (screenshot.path.endsWith('.jpg')) screenshot.quality = 87;
@@ -296,7 +300,7 @@ async function main() {
     }
 
     const initialRequests=requests.length;
-    if(process.env.DEMO_WEBGL_TEST)assert.equal(requests.some(item=>item.url.includes('/wayfinding-3d.mjs')),false);
+
     await desktop.getByRole('button', { name: 'Preventive care', exact: true }).click();
     assert.equal(await desktop.locator('#team-cards article').count(), 2);
     assert.equal(await desktop.locator('#filter-status').textContent(), '2 sample team members shown');
@@ -360,6 +364,8 @@ async function main() {
     const extraRequests=requests.slice(initialRequests);
     assert.ok(extraRequests.every(r=>r.method==='GET'&&r.url.endsWith('/wayfinding-3d.mjs')));
     assert.ok(extraRequests.length<=1);
+    assert.ok(requests.filter(item=>item.url.includes('/wayfinding-3d.mjs')).length<=1);
+    assert.ok(requests.every(item=>['GET','HEAD'].includes(item.method)));
     assert.deepEqual(errors, []);
 
     for (const width of [320, 390]) {
@@ -368,6 +374,12 @@ async function main() {
       await phone.goto(base,{waitUntil:'domcontentloaded',timeout:40_000});
       assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), width);
       const mobileDock=phone.getByRole('navigation',{name:'Quick visit actions'});
+      assert.equal(await phone.locator('#top > #wayfinding').count(),1);
+      assert.ok(await phone.locator('#wayfinding-stage').evaluate(stage=>stage.getBoundingClientRect().bottom<=document.querySelector('.mobile-dock').getBoundingClientRect().top-6));
+      if(process.env.DEMO_WEBGL_TEST){
+        await phone.waitForFunction(()=>document.querySelector('#wayfinding-stage').dataset.mode==='3d'&&Number(document.querySelector('#wayfinding-canvas').dataset.draws)>0);
+        assert.equal(await phone.locator('#top canvas').isVisible(),true);
+      }
       assert.equal(await mobileDock.isVisible(),true);
       for(const target of await mobileDock.locator('a,button').all())assert.ok((await target.boundingBox()).height>=44);
       await mobileDock.getByRole('link',{name:'Sample times'}).tap();
@@ -411,7 +423,7 @@ async function main() {
     await noScript.goto(base,{waitUntil:'domcontentloaded',timeout:40_000});
     assert.equal(await noScript.getByRole('button', { name: 'Try appointment booking' }).isDisabled(), true);
     assert.equal(await noScript.getByRole('heading',{name:'Care services.'}).isVisible(),true);
-    assert.equal(await noScript.locator('#wayfinding-diagram').isVisible(),true);
+    assert.equal(await noScript.locator('#top #wayfinding-diagram').isVisible(),true);
     assert.equal(await noScript.getByText('Entry to reception',{exact:true}).isVisible(),true);
     const fallback=await browser.newPage({...networkOptions,viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
     await fallback.addInitScript(()=>{

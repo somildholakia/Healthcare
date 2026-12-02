@@ -18,6 +18,6 @@ export function projectFloorPoint([x,y,z],view,aspect){
  const ys=Math.sin(view.yaw),yc=Math.cos(view.yaw),ts=Math.sin(view.tilt),tc=Math.cos(view.tilt);
  const ax=yc*x+ys*z, az=-ys*x+yc*z;
  const by=tc*y-ts*az,bz=ts*y+tc*az,depth=8-bz;
- const lens=aspect>1.45?1.90:1.62;
+ const lens=aspect>1.7?2.15:(aspect>1.45?1.90:1.62);
  return {left:(lens*ax/aspect/depth+1)*50,top:(1-lens*by/depth)*50};
 }

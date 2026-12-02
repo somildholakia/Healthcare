@@ -170,3 +170,77 @@ button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:550px){#map-3d-labels span:not([data-chosen=true]):not([data-model-label=entry]){display:none}.map-tools button,.map-stops button{font-size:.87rem}}
 @media(forced-colors:active){.map-stops button[aria-pressed=true]{outline:2px solid Highlight}}
 @media(prefers-reduced-motion:reduce){.wayfinding-band{scroll-behavior:auto}.wayfinding-stage,.map-tools button,.map-stops button{transition:none;animation:none}}
+
+/* Meridian product-led design: modern system type, teal ink, soft aqua, no decorative motion. */
+:root{--forest:#123a38;--muted:#445f59;--ground:#f6f9f7;--line:#d5e2dc;--mint:#e3f2ea;--lime:#c2eddb;--section:#ebf4ef;--white:#fff;font-family:Inter,"SF Pro Text","Segoe UI",Arial,sans-serif}
+body{font-optical-sizing:auto}
+h1,h2{font-family:inherit;font-weight:760;letter-spacing:-.066em;line-height:1.01}
+.button,.button-small,.compare-toggle,.filters button,.board-week button,.map-tools button,.map-stops button{border-radius:7px}
+.button:hover{background:#23534d}.button-small:hover{background:#e4f1ea}
+.site-header{background:#fbfdfb}.header-in{min-height:77px}.header-in nav{font-weight:650;gap:clamp(14px,2.6vw,37px)}
+.demo-banner{background:#113834}.demo-banner span{color:#b9ebd4}
+.eyebrow span{background:#36967d}
+.hero-product{grid-template-columns:minmax(350px,.86fr) minmax(0,1.14fr);gap:clamp(28px,5vw,75px);align-items:center;padding-top:34px;padding-bottom:24px}
+.hero-product h1{font-size:clamp(3.7rem,6vw,6.1rem)}
+.hero-product h1 em{color:#087260;font-style:normal}
+.hero-product .hero-copy{max-width:39ch;margin:22px 0 23px;line-height:1.59;font-size:clamp(1rem,1.5vw,1.22rem)}
+.hero-product .hero-content .eyebrow{font-size:.75rem;letter-spacing:.12em;color:#246c5e;margin-bottom:17px}
+.hero-product .hero-actions{gap:8px 16px}
+.hero-proof{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.85rem;line-height:1.5;margin:18px 0 0}
+.hero-proof>span{width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:#399c7d}
+.hero-wayfinding{min-width:0;scroll-margin-top:12px;border:1px solid #bfd3ca;border-radius:12px;background:#fcfefc;padding:12px 14px 11px}
+.map-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 11px}
+.map-card-head .eyebrow{color:#277567;font-size:.68rem;margin:0 0 4px;letter-spacing:.115em}
+.map-card-head h2{color:var(--forest);font-size:clamp(1.5rem,3vw,2.15rem);letter-spacing:-.054em}
+.map-chip{background:#e5f4ec;border:1px solid #bcd9c9;border-radius:5px;color:#285c50;font-size:.73rem;font-weight:750;padding:5px 8px;white-space:nowrap}
+.hero-wayfinding .wayfinding-stage{aspect-ratio:1.87;border-radius:7px;background:#eaf3ee;border-color:#c8dcd2}
+.hero-wayfinding .map-mode{margin:7px 0;color:#45625a;font-size:.79rem}
+.hero-wayfinding .map-tools{gap:5px}
+.hero-wayfinding .map-tools button,.hero-wayfinding .map-stops button{font-size:.84rem;border-color:#b7d1c5;min-height:44px;padding:5px 9px}
+.hero-wayfinding .map-tools button:hover,.hero-wayfinding .map-stops button[aria-pressed=false]:hover{background:#e7f4ed}
+.hero-map-route{border-top:1px solid var(--line);margin-top:9px;padding-top:8px}
+.map-caption{color:#294e46;font-weight:750;font-size:.83rem;margin:0 0 5px}
+.hero-wayfinding .map-route-text{padding:0;border:0;margin:8px 0 0}
+.hero-wayfinding .map-route-text h4{margin:0 0 4px;font-size:.91rem;letter-spacing:-.01em}
+.hero-wayfinding .map-route-text ol{display:flex;flex-wrap:wrap;gap:0 26px;font-size:.82rem;line-height:1.45;padding-inline-start:18px}
+.map-disclosure{margin:7px 0 0;color:var(--muted);font-size:.74rem;line-height:1.4}
+#map-3d-labels span{background:#f5fbf7;color:#275047;border-color:#a4c1b5;border-radius:4px}
+#map-3d-labels span[data-chosen=true]{background:#145a4b;color:white;border-color:#145a4b}
+.metrics{background:#e8f3ed;border-color:#d5e7dc}.metric-icon{border-color:#b5d2c5}
+.cards article{background:#fcfefb}.avatar{background:#e1eee4}
+.section h2{font-size:clamp(2.2rem,5.2vw,4.7rem)}
+.compare-panel h3,.planner-card h3,.visit-pass h3{font-family:inherit;font-weight:750;letter-spacing:-.045em}
+.planner-card h3{font-size:clamp(1.65rem,3vw,2.35rem)}.planner-band{background:#153e39}
+.schedule-band{background:#ecf4ef}
+@media(max-width:900px){.hero-product{gap:24px;grid-template-columns:minmax(290px,.84fr) minmax(0,1.16fr)}.hero-product h1{font-size:clamp(3.1rem,6.2vw,4.6rem)}}
+@media(max-width:755px){
+ .header-in{min-height:0}.site-header nav a{background:#e6f1ea}
+ .hero-product{grid-template-columns:1fr;gap:15px;padding-top:20px;padding-bottom:18px}
+ .hero-product h1{font-size:clamp(2.45rem,11.4vw,4.8rem);line-height:.99}
+ .hero-product h1 br{display:none}
+ .hero-product .hero-content{padding:0}
+ .hero-product .hero-content .eyebrow{font-size:.68rem;margin-bottom:8px}
+ .hero-product .hero-copy{margin:11px 0 10px;max-width:51ch;font-size:1rem;line-height:1.42}
+ .hero-product .hero-actions{align-items:center;flex-direction:row;gap:4px 11px}
+ .hero-product .hero-actions .text-link{font-size:.85rem}
+ .hero-product .hero-actions .button{min-height:44px;padding-inline:10px;gap:7px;font-size:.85rem}
+ .hero-proof{font-size:.78rem;margin-top:6px}
+ .hero-wayfinding{padding:10px}
+ .hero-wayfinding .wayfinding-stage{aspect-ratio:1.58}
+ .hero-wayfinding .map-tools button,.hero-wayfinding .map-stops button{flex-basis:40%}
+ .hero-wayfinding .map-route-text ol{display:block}
+}
+@media(max-width:360px){.hero-product .hero-actions .text-link{font-size:.8rem}.hero-wayfinding .map-mode{font-size:.74rem}.hero-wayfinding .map-tools button,.hero-wayfinding .map-stops button{font-size:.81rem}}
+.hero-product{grid-template-rows:minmax(0,1fr) minmax(0,1fr);row-gap:0;align-items:stretch}
+.hero-product>.hero-content{grid-column:1;grid-row:1;align-self:end;padding-bottom:0}
+.hero-product>.hero-wayfinding{grid-column:2;grid-row:1/3}
+.hero-actions-block{grid-column:1;grid-row:2;align-self:start}
+@media(max-width:755px){
+ .hero-product{gap:10px;grid-template-rows:auto}
+ .hero-product>.hero-content{grid-column:1;grid-row:1;align-self:start}
+ .hero-product .hero-content>.eyebrow{margin:1px 0 8px}
+ .hero-product .hero-content>.hero-copy{margin:10px 0 0}
+ .hero-product>.hero-wayfinding{grid-column:1;grid-row:2}
+ .hero-product>.hero-actions-block{grid-column:1;grid-row:3}
+ .hero-product .hero-proof{margin:4px 0 0}
+}

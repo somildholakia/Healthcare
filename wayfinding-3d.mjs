@@ -13,7 +13,7 @@ void main() {
   vec3 b=vec3(a.x,tcos*a.y-tsin*a.z,tsin*a.y+tcos*a.z);
   float z=8.0-b.z;
   float near=0.5, far=20.0;
-  float lens=aspect>1.45?1.90:1.62;
+  float lens=aspect>1.7?2.15:(aspect>1.45?1.90:1.62);
   gl_Position=vec4(lens*b.x/aspect, lens*b.y, ((far+near)/(far-near))*z-2.0*far*near/(far-near), z);
   vColor=color;
 }`;
@@ -35,14 +35,14 @@ function cuboid(out,x,y,z,w,h,d,hex){
 const build=(route)=>{
  const mesh=[];
  const box=(...args)=>cuboid(mesh,...args);
- box(0,-.16,0,6.5,.16,4.74,'9cab91');
- box(0,0,0,6.47,.026,4.71,'dddcca');
- box(0,.027,0,1.27,.014,4.62,'c7d3bc');
- box(0,.027,-.48,6.39,.014,.59,'c7d3bc');
- box(0,.027,1.1,6.39,.014,.50,'c7d3bc');
- box(0,.026,-2.31,6.49,.58,.10,'a9b8a5');
- box(-3.19,.026,-.34,.09,.47,3.9,'b4c2ab');
- box(3.19,.026,-1.1,.09,.36,2.4,'bac6b2');
+ box(0,-.16,0,6.5,.16,4.74,'8da8a0');
+ box(0,0,0,6.47,.026,4.71,'dae9df');
+ box(0,.027,0,1.27,.014,4.62,'c3dbd0');
+ box(0,.027,-.48,6.39,.014,.59,'c3dbd0');
+ box(0,.027,1.1,6.39,.014,.50,'c3dbd0');
+ box(0,.026,-2.31,6.49,.58,.10,'a4bfb3');
+ box(-3.19,.026,-.34,.09,.47,3.9,'a9c2b8');
+ box(3.19,.026,-1.1,.09,.36,2.4,'b0c9bf');
  box(-2.44,.026,-1.28,1.34,.044,1.46,'c9c0ab');
  box(2.30,.026,-1.34,1.57,.055,1.35,'c8d3bf');
  box(-2.27,.026,.63,1.60,.047,.95,'b9c8b0');
@@ -58,10 +58,10 @@ const build=(route)=>{
  box(0,.045,2.22,.79,.025,.19,'7e9479');
  for(let i=1;i<route.path.length;i++){
   const [a,b]=[route.path[i-1],route.path[i]];
-  box((a[0]+b[0])/2,.079,(a[1]+b[1])/2,Math.max(.13,Math.abs(a[0]-b[0])+.08),.038,Math.max(.13,Math.abs(a[1]-b[1])+.08),'345f49');
+  box((a[0]+b[0])/2,.079,(a[1]+b[1])/2,Math.max(.13,Math.abs(a[0]-b[0])+.08),.038,Math.max(.13,Math.abs(a[1]-b[1])+.08),'177a62');
  }
- box(route.point[0],.08,route.point[1],.26,.15,.26,'2b5941');
- box(route.point[0],.23,route.point[1],.15,.035,.15,'dce8bf');
+ box(route.point[0],.08,route.point[1],.26,.15,.26,'095b4a');
+ box(route.point[0],.23,route.point[1],.15,.035,.15,'d1f0db');
  return new Float32Array(mesh);
 };
 function compile(gl,type,src){
@@ -84,7 +84,7 @@ export function createFloorRenderer(canvas){
   gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,3,gl.FLOAT,false,24,offset);
  }
  const uniforms=Object.fromEntries(['yaw','tilt','aspect'].map(name=>[name,gl.getUniformLocation(program,name)]));
- gl.enable(gl.DEPTH_TEST);gl.clearColor(.938,.955,.921,1);
+ gl.enable(gl.DEPTH_TEST);gl.clearColor(.917,.955,.936,1);
  let vertices=0;
  return {
   setRoute(route){const data=build(route);vertices=data.length/6;gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)},

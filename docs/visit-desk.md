@@ -63,3 +63,11 @@ Try the [fictional floor model](https://dyvona-meridian-health.vercel.app/#wayfi
 | 12. Honest safety and continuity | Made schematic wording explicit, synced text and diagram, and preserved appointment, calendar, checklist, local pass, and content workflows. | 12 unit tests, desktop and 320px/390px Chromium, no new write methods or browser storage, only the deferred same-origin renderer GET after initial render. |
 
 Run `npm test` and `npm run test:browser`. If testing on a CI machine with software-backed WebGL, set `DEMO_WEBGL_TEST=1` to exercise the genuine model, pixel comparison, keyboard, touch, and canvas fallback. Use `DEMO_MAP_SCREENSHOT` for a true browser capture.
+
+## Product-led landing redesign
+
+The live WebGL floor model, its waypoint buttons and text route now sit in the first hero rather than a later section. The direct `#wayfinding` link and Courtyard handoff still work. The homepage uses system sans-serif type, deep teal foreground, and restrained aqua surfaces. The clinic is explicitly fictional. No motion runs without interaction.
+
+During visual review, the first 390px treatment placed part of the model behind the bottom dock. The final markup puts the headline and concise introduction first, the actual model next, and the secondary actions after it in reading order. Browser checks require the entire model stage to fit above the fixed dock on 320px and 390px views. The renderer is still requested only when its panel enters view; now that the model is a primary hero, this usually occurs on landing. Only one same-origin renderer GET is allowed and there are still no write operations or storage.
+
+Regression covered 12 unit tests, the first-fold desktop/phone active WebGL canvas, real phone swipe, keyboard tilt, 3D-to-overhead fallback, disabled-WebGL and no-JavaScript modes, and the established booking, visit pass, schedule, directory, local downloads and privacy checks.
